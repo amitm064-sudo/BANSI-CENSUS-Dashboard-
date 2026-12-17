@@ -32,7 +32,7 @@ header{background:linear-gradient(120deg,#142b4d,#254c7c);color:white;padding:21
 <div class="kpi"><div class="kl">Enumeration Blocks</div><div class="kv" id="k1">—</div><div class="ks">Filtered EB records</div></div>
 <div class="kpi"><div class="kl">Total Households</div><div class="kv" id="k2">—</div><div class="ks">Assigned households</div></div>
 <div class="kpi"><div class="kl">Completed Households</div><div class="kv" id="k3">—</div><div class="ks">Source field: Total Sink HH</div></div>
-<div class="kpi"><div class="kl">Households Pending</div><div class="kv" id="k4">—</div><div class="ks">Total less capped completed</div></div>
+<div class="kpi"><div class="kl">Households Pending</div><div class="kv" id="k4">—</div><div class="ks">Total HH − Completed HH (may be negative)</div></div>
 <div class="kpi"><div class="kl">Completion Rate</div><div class="kv" id="k5">—</div><div class="ks">Completed ÷ Total HH</div></div></div>
 <div class="section-title">Performance Visuals · 5 Charts</div><div class="visuals">
 <div class="panel"><div class="pt">1. H.L. Block-wise Completion Rate</div><div class="ps">Weighted household completion percentage</div><svg class="chart" id="c1" viewBox="0 0 600 260"></svg></div>
@@ -42,7 +42,7 @@ header{background:linear-gradient(120deg,#142b4d,#254c7c);color:white;padding:21
 <div class="panel wide"><div class="pt">5. EB Progress Distribution</div><div class="ps">Number of EBs in each completion band</div><svg class="chart" id="c5" viewBox="0 0 1000 260"></svg></div></div>
 <div class="section-title">EB-level Detail</div><div class="tablebox"><div class="tablehead"><strong>Filtered EB Records</strong><input class="search" id="tableSearch" placeholder="Search this table..."></div>
 <div class="scroller"><table><thead><tr><th>H.L. Block</th><th>Village</th><th>EB No.</th><th>Supervisor</th><th>Enumerator</th><th>Total HH</th><th>Completed HH</th><th>Pending HH</th><th>HH Completion</th></tr></thead><tbody id="tbody"></tbody></table></div><div class="pager"><span id="pageinfo"></span><span><button id="prev">Previous</button> <button id="next">Next</button></span></div></div>
-<div class="foot">Bansi Block, Siddharthnagar · Data source: supplied Excel workbook. “Total Sink HH” is treated as completed households because the supplied “Complete HH Percent” matches Total Sink HH ÷ Total HH. Values above assigned HH are capped in dashboard totals; the source workbook is not modified.</div>
+<div class="foot">Bansi Block, Siddharthnagar · Data source: supplied Excel workbook. “Total Sink HH” is treated as completed households because the supplied “Complete HH Percent” matches Total Sink HH ÷ Total HH. Values are displayed exactly as supplied in the source workbook; completed HH may exceed total HH and pending HH may be negative.</div>
 </div>
 <script>
 let DATA=[],current=[],page=1,pageSize=25;const $=id=>document.getElementById(id),fmt=n=>(+n||0).toLocaleString('en-IN'),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -57,9 +57,9 @@ function parseWorkbook(buf){
  const num=v=>{let n=Number(String(v??0).replace(/,/g,''));return Number.isFinite(n)?n:0},out=[];let last={village:'',hlb:'',sup:''};
  for(let i=hi+1;i<aoa.length;i++){let r=aoa[i];if(!String(r[ix.eb]??'').trim())continue;
   for(const k of ['village','hlb','sup']){let v=String(r[ix[k]]??'').trim();if(v)last[k]=v;}
-  const hh=Math.max(0,num(r[ix.hh])),raw=Math.max(0,num(r[ix.done])),done=Math.min(hh,raw);
+  const hh=Math.max(0,num(r[ix.hh])),raw=Math.max(0,num(r[ix.done])),done=raw;
   const eb=String(r[ix.eb]).trim(),enu=String(r[ix.enu]??'').trim()||'Not specified';
-  out.push({hlb:last.hlb||'Not specified',village:last.village||'Not specified',eb,subeb:ix.subeb>=0?String(r[ix.subeb]??'').trim():'',supervisor:last.sup||'Not specified',enumerator:enu,hh,rawDone:raw,done,pending:Math.max(0,hh-done),pct:hh?done/hh*100:0});
+  out.push({hlb:last.hlb||'Not specified',village:last.village||'Not specified',eb,subeb:ix.subeb>=0?String(r[ix.subeb]??'').trim():'',supervisor:last.sup||'Not specified',enumerator:enu,hh,rawDone:raw,done,pending:hh-done,pct:hh?done/hh*100:0});
  }
  if(!out.length)throw new Error('Excel mein EB records nahi mile.');return out;
 }
@@ -92,7 +92,7 @@ function cascade(){refreshSlicers();render()}
 ['hlb','village','supervisor','enumerator'].forEach(id=>$(id).addEventListener('change',cascade));['band','ebCount'].forEach(id=>$(id).addEventListener('change',render));$('quick').addEventListener('input',render);$('tableSearch').addEventListener('input',()=>{page=1;drawTable()});
 $('reset').onclick=()=>{['hlb','village','supervisor','enumerator','band','ebCount','quick','tableSearch'].forEach(id=>$(id).value='');refreshSlicers();render()};
 $('prev').onclick=()=>{if(page>1){page--;drawTable()}};$('next').onclick=()=>{page++;drawTable()};
-async function loadShared(){try{let res=await fetch('./data.xlsx?cache='+Date.now(),{cache:'no-store'});if(!res.ok)throw new Error('data.xlsx not found (HTTP '+res.status+')');DATA=parseWorkbook(await res.arrayBuffer());refreshSlicers();render();let hh=DATA.reduce((a,d)=>a+d.hh,0),done=DATA.reduce((a,d)=>a+d.done,0);status(`Bansi report loaded · ${fmt(DATA.length)} EB records · ${fmt(hh)} total HH · ${fmt(done)} completed HH (capped).`,true)}catch(err){status('Excel load error: '+err.message,false)}}
+async function loadShared(){try{let res=await fetch('./data.xlsx?cache='+Date.now(),{cache:'no-store'});if(!res.ok)throw new Error('data.xlsx not found (HTTP '+res.status+')');DATA=parseWorkbook(await res.arrayBuffer());refreshSlicers();render();let hh=DATA.reduce((a,d)=>a+d.hh,0),done=DATA.reduce((a,d)=>a+d.done,0);status(`Bansi report loaded · ${fmt(DATA.length)} EB records · ${fmt(hh)} total HH · ${fmt(done)} completed HH (source total).`,true)}catch(err){status('Excel load error: '+err.message,false)}}
 ['hlb','village','supervisor','enumerator','band','ebCount','quick','tableSearch'].forEach(id=>{if($(id)){}});
 refreshSlicers();loadShared();
 </script></body></html>
