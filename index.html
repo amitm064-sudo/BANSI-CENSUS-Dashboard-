@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#142b4d"><title>Bansi Census Progress Dashboard | Siddharthnagar</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+:root{--bg:#f3f6fb;--ink:#18263d;--muted:#718096;--line:#e5eaf1;--blue:#3267e9;--teal:#0b9488;--purple:#8061c9}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:linear-gradient(120deg,#142b4d,#254c7c);color:white;padding:21px 16px 24px}.head,.wrap{max-width:1250px;margin:auto}.tag{font-size:10px;letter-spacing:.13em;font-weight:800;color:#b9d1ff}.head h1{font-size:23px;margin:5px 0}.head p{margin:0;color:#d4e1f3;font-size:12px}.wrap{padding:14px}
+.status{background:#eaf7f3;border:1px solid #ccebe1;color:#176b5d;border-radius:10px;padding:10px 12px;margin:0 0 12px;font-size:12px}
+.filterbox,.kpi,.panel,.tablebox{background:white;border:1px solid var(--line);border-radius:13px;box-shadow:0 4px 15px #243d5d0b}
+.filterbox{padding:12px}.filterhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-weight:800}.reset{border:0;background:#edf2ff;color:#315cc5;padding:7px 11px;border-radius:8px;font-weight:700;cursor:pointer}
+.slicers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.slicer label{display:block;font-size:10px;font-weight:800;color:var(--muted);margin:0 0 4px;text-transform:uppercase;letter-spacing:.06em}.slicer select,.search{width:100%;height:39px;border:1px solid #dce3ed;border-radius:8px;padding:0 9px;background:white;color:var(--ink);font:inherit;min-width:0}
+.section-title{font-size:14px;font-weight:800;margin:17px 2px 9px}.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.kpi{padding:13px;min-width:0}.kl{font-size:11px;color:var(--muted);font-weight:700}.kv{font-size:23px;font-weight:850;letter-spacing:-.04em;margin:5px 0 1px;white-space:nowrap}.ks{font-size:10px;color:var(--muted)}
+.visuals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.panel{padding:13px;min-width:0}.panel.wide{grid-column:1/-1}.pt{font-size:13px;font-weight:800}.ps{font-size:10px;color:var(--muted);margin:2px 0 9px}.chart{width:100%;height:235px;display:block;overflow:visible}.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:10px;color:var(--muted);margin-top:6px}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+.tablebox{padding:12px}.tablehead{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:9px}.tablehead strong{font-size:13px}.search{max-width:240px;height:35px}.scroller{overflow:auto;max-height:450px;border:1px solid var(--line);border-radius:8px}table{border-collapse:collapse;width:100%;min-width:850px;font-size:11px}th{position:sticky;top:0;background:#f2f5fa;text-align:left;color:#5b6980;font-size:9px;text-transform:uppercase;z-index:1}th,td{padding:9px 8px;border-bottom:1px solid #edf0f5;white-space:nowrap}tbody tr:hover{background:#f7faff}.pager{display:flex;justify-content:space-between;align-items:center;margin-top:9px;color:var(--muted);font-size:11px}.pager button{border:1px solid var(--line);background:white;border-radius:7px;padding:7px 10px;cursor:pointer}.foot{font-size:10px;color:var(--muted);padding:12px 2px 22px}
+@media(max-width:760px){.wrap{padding:11px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.kpi{padding:11px}.kv{font-size:21px}.visuals{grid-template-columns:1fr}.panel.wide{grid-column:auto}.chart{height:220px}.head h1{font-size:20px}}@media(min-width:761px) and (max-width:1050px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style></head><body>
+<header><div class="head"><div class="tag">POPULATION CENSUS 2027 · SIDDHARTHNAGAR</div><h1>Bansi Block · Census Progress Dashboard</h1><p>Household Enumeration · H.L. Block · Village · Supervisor · Enumerator performance</p></div></header>
+<div class="wrap">
+<div class="status" id="status">Loading Bansi Excel report (data.xlsx)…</div>
+<div class="filterbox"><div class="filterhead"><span>◈ Interactive Cascading Slicers</span><button class="reset" id="reset">Reset All</button></div>
+<div class="slicers">
+<div class="slicer"><label>1. H.L. Block Number</label><select id="hlb"><option value="">All H.L. Blocks</option></select></div>
+<div class="slicer"><label>2. Village / Town</label><select id="village"><option value="">All Villages</option></select></div>
+<div class="slicer"><label>3. Supervisor</label><select id="supervisor"><option value="">All Supervisors</option></select></div>
+<div class="slicer"><label>4. Enumerator</label><select id="enumerator"><option value="">All Enumerators</option></select></div>
+<div class="slicer"><label>5. HH Completion Band</label><select id="band"><option value="">All Completion Bands</option><option value="0-50">0–50%</option><option value="50-70">50–70%</option><option value="70-90">70–90%</option><option value="90plus">Above 90%</option></select></div>
+<div class="slicer"><label>6. Enumerator EB Count</label><select id="ebCount"><option value="">All Enumerators</option><option value="2">Exactly 2 EBs</option><option value="other">Other than 2 EBs</option></select></div>
+<div class="slicer"><label>EB / Name Search</label><input class="search" id="quick" placeholder="Search EB, village or name"></div>
+</div></div>
+<div class="section-title">Key Performance Indicators · 5 KPIs</div><div class="kpis">
+<div class="kpi"><div class="kl">Enumeration Blocks</div><div class="kv" id="k1">—</div><div class="ks">Filtered EB records</div></div>
+<div class="kpi"><div class="kl">Total Households</div><div class="kv" id="k2">—</div><div class="ks">Assigned households</div></div>
+<div class="kpi"><div class="kl">Completed Households</div><div class="kv" id="k3">—</div><div class="ks">Source field: Total Sink HH</div></div>
+<div class="kpi"><div class="kl">Households Pending</div><div class="kv" id="k4">—</div><div class="ks">Total less capped completed</div></div>
+<div class="kpi"><div class="kl">Completion Rate</div><div class="kv" id="k5">—</div><div class="ks">Completed ÷ Total HH</div></div></div>
+<div class="section-title">Performance Visuals · 5 Charts</div><div class="visuals">
+<div class="panel"><div class="pt">1. H.L. Block-wise Completion Rate</div><div class="ps">Weighted household completion percentage</div><svg class="chart" id="c1" viewBox="0 0 600 260"></svg></div>
+<div class="panel"><div class="pt">2. Household Status</div><div class="ps">Completed versus pending households</div><svg class="chart" id="c2" viewBox="0 0 600 260"></svg><div class="legend" id="leg2"></div></div>
+<div class="panel"><div class="pt">3. Top 10 Villages</div><div class="ps">Ranked by completed households</div><svg class="chart" id="c3" viewBox="0 0 600 260"></svg></div>
+<div class="panel"><div class="pt">4. Top 10 Enumerators</div><div class="ps">Ranked by completed households</div><svg class="chart" id="c4" viewBox="0 0 600 260"></svg></div>
+<div class="panel wide"><div class="pt">5. EB Progress Distribution</div><div class="ps">Number of EBs in each completion band</div><svg class="chart" id="c5" viewBox="0 0 1000 260"></svg></div></div>
+<div class="section-title">EB-level Detail</div><div class="tablebox"><div class="tablehead"><strong>Filtered EB Records</strong><input class="search" id="tableSearch" placeholder="Search this table..."></div>
+<div class="scroller"><table><thead><tr><th>H.L. Block</th><th>Village</th><th>EB No.</th><th>Supervisor</th><th>Enumerator</th><th>Total HH</th><th>Completed HH</th><th>Pending HH</th><th>HH Completion</th></tr></thead><tbody id="tbody"></tbody></table></div><div class="pager"><span id="pageinfo"></span><span><button id="prev">Previous</button> <button id="next">Next</button></span></div></div>
+<div class="foot">Bansi Block, Siddharthnagar · Data source: supplied Excel workbook. “Total Sink HH” is treated as completed households because the supplied “Complete HH Percent” matches Total Sink HH ÷ Total HH. Values above assigned HH are capped in dashboard totals; the source workbook is not modified.</div>
+</div>
+<script>
+let DATA=[],current=[],page=1,pageSize=25;const $=id=>document.getElementById(id),fmt=n=>(+n||0).toLocaleString('en-IN'),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function status(t,ok=true){$('status').textContent=t;$('status').style.background=ok?'#eaf7f3':'#fff0ed';$('status').style.color=ok?'#176b5d':'#a33'}
+function parseWorkbook(buf){
+ if(typeof XLSX==='undefined')throw new Error('Excel parser load nahi hua. Internet connection check karein.');
+ const wb=XLSX.read(buf,{type:'array'}),sheet=wb.Sheets[wb.SheetNames[0]],aoa=XLSX.utils.sheet_to_json(sheet,{header:1,defval:'',raw:true});
+ const hi=aoa.findIndex(r=>r.some(v=>String(v).trim().toLowerCase()==='village / town name'));if(hi<0)throw new Error('Bansi Excel header row nahi mila.');
+ const h=aoa[hi].map(v=>String(v??'').trim().toLowerCase()),ix={};const find=(s)=>h.indexOf(s);
+ ix.village=find('village / town name');ix.hlb=find('h l block number');ix.eb=find('eb no');ix.subeb=find('sub eb no');ix.sup=find('name of sup');ix.enu=find('name of enu.');ix.hh=find('total hh');ix.done=find('total sink hh');ix.pct=find('complete hh percent');
+ for(const k of ['village','hlb','eb','sup','enu','hh','done'])if(ix[k]<0)throw new Error('Required column missing: '+k);
+ const num=v=>{let n=Number(String(v??0).replace(/,/g,''));return Number.isFinite(n)?n:0},out=[];let last={village:'',hlb:'',sup:''};
+ for(let i=hi+1;i<aoa.length;i++){let r=aoa[i];if(!String(r[ix.eb]??'').trim())continue;
+  for(const k of ['village','hlb','sup']){let v=String(r[ix[k]]??'').trim();if(v)last[k]=v;}
+  const hh=Math.max(0,num(r[ix.hh])),raw=Math.max(0,num(r[ix.done])),done=Math.min(hh,raw);
+  const eb=String(r[ix.eb]).trim(),enu=String(r[ix.enu]??'').trim()||'Not specified';
+  out.push({hlb:last.hlb||'Not specified',village:last.village||'Not specified',eb,subeb:ix.subeb>=0?String(r[ix.subeb]??'').trim():'',supervisor:last.sup||'Not specified',enumerator:enu,hh,rawDone:raw,done,pending:Math.max(0,hh-done),pct:hh?done/hh*100:0});
+ }
+ if(!out.length)throw new Error('Excel mein EB records nahi mile.');return out;
+}
+function setOptions(id,values,placeholder){let el=$(id),old=el.value,vals=[...new Set(values.filter(Boolean).map(String))].sort((a,b)=>a.localeCompare(b));el.innerHTML=`<option value="">${placeholder}</option>`+vals.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');el.value=vals.includes(old)?old:'';el.disabled=!vals.length}
+function filteredBase(level){let h=$('hlb').value,v=$('village').value,s=$('supervisor').value;return DATA.filter(d=>(!h||d.hlb===h)&&(level<2||!v||d.village===v)&&(level<3||!s||d.supervisor===s))}
+function refreshSlicers(){setOptions('hlb',DATA.map(d=>d.hlb),'All H.L. Blocks');let a=filteredBase(1);setOptions('village',a.map(d=>d.village),'All Villages');let b=filteredBase(2);setOptions('supervisor',b.map(d=>d.supervisor),'All Supervisors');let c=filteredBase(3);setOptions('enumerator',c.map(d=>d.enumerator),'All Enumerators')}
+function svgText(x,y,t,size=12,anchor='start',fill='#65748b',weight=400){return `<text x="${x}" y="${y}" font-size="${size}" text-anchor="${anchor}" fill="${fill}" font-weight="${weight}">${esc(t)}</text>`}
+function barChart(id,items,percent=false,wide=false){let W=wide?1000:600,H=260,left=wide?180:155,top=12,bottom=20,row=(H-top-bottom)/Math.max(items.length,1),max=percent?100:Math.max(1,...items.map(x=>x.val));let s='';items.forEach((x,i)=>{let y=top+i*row+row*.2,bh=Math.min(25,row*.58),bw=(W-left-65)*x.val/max;s+=svgText(left-10,y+bh*.78,x.name,11,'end');s+=`<rect x="${left}" y="${y}" width="${W-left-65}" height="${bh}" rx="5" fill="#eef2f7"/><rect x="${left}" y="${y}" width="${Math.max(0,bw)}" height="${bh}" rx="5" fill="${x.color||'#3267e9'}"/>`;s+=svgText(left+bw+7,y+bh*.78,percent?x.val.toFixed(1)+'%':fmt(x.val),10,'start','#53627a',650)});$(id).innerHTML=s||svgText(300,130,'No data',14,'middle')}
+function donut(id,done,pending){let total=done+pending,ratio=total?done/total:0,cx=300,cy=125,r=78,c=2*Math.PI*r;let s=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#e9eef5" stroke-width="28"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#0b9488" stroke-width="28" stroke-dasharray="${c*ratio} ${c}" transform="rotate(-90 ${cx} ${cy})" stroke-linecap="round"/>`;s+=svgText(cx,cy-2,(ratio*100).toFixed(1)+'%',27,'middle','#18263d',800)+svgText(cx,cy+20,'Completion',11,'middle');$('c2').innerHTML=s;$('leg2').innerHTML=`<span><i class="dot" style="background:#0b9488"></i>Completed: ${fmt(done)}</span><span><i class="dot" style="background:#e9eef5"></i>Pending: ${fmt(pending)}</span>`}
+function bandMatch(d,b){return !b||(b==='0-50'?d.pct<50:b==='50-70'?d.pct>=50&&d.pct<70:b==='70-90'?d.pct>=70&&d.pct<=90:d.pct>90)}
+function render(){let h=$('hlb').value,v=$('village').value,s=$('supervisor').value,e=$('enumerator').value,b=$('band').value,ebc=$('ebCount').value,q=$('quick').value.toLowerCase().trim();
+ const sets={};DATA.filter(d=>!h||d.hlb===h).forEach(d=>{let k=d.enumerator;(sets[k]??=new Set()).add(d.eb)});const currentCount={};Object.keys(sets).forEach(k=>currentCount[k]=sets[k].size);
+ current=DATA.filter(d=>(!h||d.hlb===h)&&(!v||d.village===v)&&(!s||d.supervisor===s)&&(!e||d.enumerator===e)&&(!q||[d.eb,d.subeb,d.village,d.enumerator,d.supervisor,d.hlb].some(x=>String(x).toLowerCase().includes(q)))&&bandMatch(d,b)&&(!ebc||(ebc==='2'?currentCount[d.enumerator]===2:currentCount[d.enumerator]!==2)));
+ let hh=current.reduce((a,d)=>a+d.hh,0),done=current.reduce((a,d)=>a+d.done,0),pending=current.reduce((a,d)=>a+d.pending,0),rate=hh?done/hh*100:0;
+ $('k1').textContent=fmt(current.length);$('k2').textContent=fmt(hh);$('k3').textContent=fmt(done);$('k4').textContent=fmt(pending);$('k5').textContent=rate.toFixed(2)+'%';
+ const agg=(key)=>{let m={};current.forEach(d=>{let k=d[key]||'Not specified';m[k]??={name:k,hh:0,done:0};m[k].hh+=d.hh;m[k].done+=d.done});return Object.values(m)};
+ barChart('c1',agg('hlb').map(x=>({name:x.name,val:x.hh?x.done/x.hh*100:0})).sort((a,b)=>b.val-a.val),true);
+ donut('c2',done,pending);
+ barChart('c3',agg('village').sort((a,b)=>b.done-a.done).slice(0,10).map(x=>({name:x.name,val:x.done})));
+ barChart('c4',agg('enumerator').sort((a,b)=>b.done-a.done).slice(0,10).map(x=>({name:x.name,val:x.done,color:'#8061c9'})));
+ let bands=[['0–20%',0,20],['20–40%',20,40],['40–60%',40,60],['60–80%',60,80],['80–100%',80,100.0001],['Above 100%',100.0001,Infinity]];
+ barChart('c5',bands.map(([name,lo,hi])=>({name,val:current.filter(d=>d.pct>=lo&&d.pct<hi).length})),false,true);
+ page=1;drawTable();
+}
+function drawTable(){let q=$('tableSearch').value.toLowerCase(),arr=current.filter(d=>!q||[d.hlb,d.village,d.eb,d.supervisor,d.enumerator].some(x=>String(x).toLowerCase().includes(q)));let start=(page-1)*pageSize,part=arr.slice(start,start+pageSize);
+ $('tbody').innerHTML=part.map(d=>`<tr><td>${esc(d.hlb)}</td><td>${esc(d.village)}</td><td>${esc(d.subeb||d.eb)}</td><td>${esc(d.supervisor)}</td><td>${esc(d.enumerator)}</td><td>${fmt(d.hh)}</td><td>${fmt(d.done)}</td><td>${fmt(d.pending)}</td><td>${d.pct.toFixed(1)}%</td></tr>`).join('')||'<tr><td colspan="9" style="text-align:center;padding:22px">No matching records</td></tr>';
+ let pages=Math.max(1,Math.ceil(arr.length/pageSize));$('pageinfo').textContent=`${fmt(arr.length)} records · Page ${page} of ${pages}`;$('prev').disabled=page<=1;$('next').disabled=page>=pages;
+}
+function cascade(){refreshSlicers();render()}
+['hlb','village','supervisor','enumerator'].forEach(id=>$(id).addEventListener('change',cascade));['band','ebCount'].forEach(id=>$(id).addEventListener('change',render));$('quick').addEventListener('input',render);$('tableSearch').addEventListener('input',()=>{page=1;drawTable()});
+$('reset').onclick=()=>{['hlb','village','supervisor','enumerator','band','ebCount','quick','tableSearch'].forEach(id=>$(id).value='');refreshSlicers();render()};
+$('prev').onclick=()=>{if(page>1){page--;drawTable()}};$('next').onclick=()=>{page++;drawTable()};
+async function loadShared(){try{let res=await fetch('./data.xlsx?cache='+Date.now(),{cache:'no-store'});if(!res.ok)throw new Error('data.xlsx not found (HTTP '+res.status+')');DATA=parseWorkbook(await res.arrayBuffer());refreshSlicers();render();let hh=DATA.reduce((a,d)=>a+d.hh,0),done=DATA.reduce((a,d)=>a+d.done,0);status(`Bansi report loaded · ${fmt(DATA.length)} EB records · ${fmt(hh)} total HH · ${fmt(done)} completed HH (capped).`,true)}catch(err){status('Excel load error: '+err.message,false)}}
+['hlb','village','supervisor','enumerator','band','ebCount','quick','tableSearch'].forEach(id=>{if($(id)){}});
+refreshSlicers();loadShared();
+</script></body></html>
